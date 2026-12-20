@@ -33,9 +33,16 @@ import { join } from "node:path";
 const LINE =
   "You bought 'just in case' hot sauce in March; it's December, so congratulations, I'm its legal guardian now.";
 
-// Validate: exactly one line, 1–139 characters, no URLs or account names.
-if (LINE.includes("\n") || LINE.includes("\r")) {
-  throw new Error("Entry must be a single line (no newline characters).");
+// Validate: exactly one line, 1–139 characters, no URLs or account names,
+// no control characters, and no leading/trailing whitespace (which would
+// pad the count and could smuggle a second visual line past a judge).
+if (LINE !== LINE.trim()) {
+  throw new Error("Entry must not have leading or trailing whitespace.");
+}
+// C0 controls (incl. \n, \r, \t) and DEL have no place in a one-liner;
+// checking the whole range subsumes the old newline-only test.
+if (/[\u0000-\u001f\u007f]/.test(LINE)) {
+  throw new Error("Entry must be a single line (no control characters).");
 }
 if (/https?:\/\//i.test(LINE) || /\bwww\./i.test(LINE)) {
   throw new Error("Entry must not contain a URL (http://, https://, or www.).");
